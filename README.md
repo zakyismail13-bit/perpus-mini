@@ -21,6 +21,3 @@ web-perpustakaan-mini/
 
 
 
-<!-- git add README.md
-git commit -m "docs: tambahkan README.md panduan instalasi dan fitur aplikasi"
-git push -->
