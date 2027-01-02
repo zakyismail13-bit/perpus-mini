@@ -101,6 +101,3 @@ if (isset(\$_GET['edit'])) {
 </html>
 
 
-<!-- git add buku.php
-git commit -m "feat(buku): implementasi CRUD satu halaman pada buku.php"
-git push -->
