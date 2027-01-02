@@ -1,37 +1,103 @@
 <?php
 include 'koneksi.php';
 
-$q_buku       = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM buku");
-$q_anggota    = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM anggota");
-$q_peminjaman = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM peminjaman WHERE LOWER(status) = 'dipinjam'");
-$q_kembali    = mysqli_query($koneksi, "SELECT COUNT(*) AS total FROM peminjaman WHERE LOWER(status) = 'kembali'");
+if (isset($_GET['hapus'])) {
+    $id   = (int)$_GET['hapus'];
+    $stmt = mysqli_prepare($koneksi, 'DELETE FROM anggota WHERE id_anggota = ?');
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i',$id);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
 
-$jml_buku       = $q_buku ? (int) mysqli_fetch_assoc($q_buku)['total'] : 0;
-$jml_anggota    = $q_anggota ? (int) mysqli_fetch_assoc($q_anggota)['total'] : 0;
-$jml_peminjaman = $q_peminjaman ? (int) mysqli_fetch_assoc($q_peminjaman)['total'] : 0;
-$jml_kembali    = $q_kembali ? (int) mysqli_fetch_assoc($q_kembali)['total'] : 0;
+    header('Location: anggota.php');
+    exit;
+}
 
-$total_transaksi = $jml_peminjaman + $jml_kembali;
-$persen_kembali  = $total_transaksi > 0 ? round(($jml_kembali / $total_transaksi) * 100) : 0;
+if (isset($_POST['simpan'])) {$id_anggota = isset($_POST['id_anggota']) ? (int)$_POST['id_anggota'] : 0;
+    $nim        = trim($_POST['nim'] ?? '');
+    $nama       = trim($_POST['nama'] ?? '');
+    $prodi      = trim($_POST['prodi'] ?? '');
+    $no_hp      = trim($_POST['no_hp'] ?? '');
+
+    if ($nim !== '' && $nama !== '' &&$prodi !== '') {
+        if ($id_anggota === 0) {
+            $stmt = mysqli_prepare($koneksi,
+                'INSERT INTO anggota (nim, nama, prodi, no_hp) VALUES (?, ?, ?, ?)'
+            );
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, 'ssss', $nim,$nama, $prodi,$no_hp);
+                mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+            }
+        } else {
+            $stmt = mysqli_prepare($koneksi,
+                'UPDATE anggota SET nim = ?, nama = ?, prodi = ?, no_hp = ? WHERE id_anggota = ?'
+            );
+            if ($stmt) {
+                mysqli_stmt_bind_param($stmt, 'ssssi',$nim, $nama,$prodi, $no_hp,$id_anggota);
+                mysqli_stmt_execute($stmt);
+                mysqli_stmt_close($stmt);
+            }
+        }
+    }
+
+    header('Location: anggota.php');
+    exit;
+}
+
+$edit_data = [
+    'id_anggota' => '',
+    'nim'        => '',
+    'nama'       => '',
+    'prodi'      => '',
+    'no_hp'      => '',
+];
+
+if (isset($_GET['edit'])) {
+    $id   = (int)$_GET['edit'];
+    $stmt = mysqli_prepare($koneksi, 'SELECT * FROM anggota WHERE id_anggota = ?');
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'i',$id);
+        mysqli_stmt_execute($stmt);
+        $res = mysqli_stmt_get_result($stmt);
+
+        if ($res && ($row = mysqli_fetch_assoc($res))) {
+            $edit_data =$row;
+        }
+
+        mysqli_stmt_close($stmt);
+    }
+}
+
+$rows         = [];
+$query        = mysqli_query($koneksi, 'SELECT * FROM anggota ORDER BY id_anggota DESC');
+if ($query) {
+    while ($r = mysqli_fetch_assoc($query)) {
+        $rows[] =$r;
+    }
+}
+
+$is_edit      = !empty($edit_data['id_anggota']);
+$total_member = count($rows);
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Perpustakaan Mini</title>
+    <title>Data Anggota - Perpustakaan Mini</title>
     <style>
         :root {
             --ink: #0f172a;
             --muted: #64748b;
-            --card: rgba(255, 255, 255, 0.92);
-            --border: rgba(148, 163, 184, 0.22);
+            --card: rgba(255, 255, 255, 0.94);
+            --border: rgba(148, 163, 184, 0.25);
             --blue: #2563eb;
-            --cyan: #06b6d4;
-            --emerald: #10b981;
-            --amber: #f59e0b;
-            --rose: #f43f5e;
             --violet: #7c3aed;
+            --amber: #d97706;
+            --rose: #e11d48;
+            --emerald: #059669;
         }
 
         * { box-sizing: border-box; }
@@ -39,41 +105,29 @@ $persen_kembali  = $total_transaksi > 0 ? round(($jml_kembali / $total_transaksi
         body {
             font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
             margin: 0;
-            padding: 28px 18px 48px;
+            padding: 26px 18px 48px;
             color: var(--ink);
             min-height: 100vh;
             background:
-                radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.22), transparent 36%),
-                radial-gradient(circle at 90% 18%, rgba(167, 139, 250, 0.22), transparent 38%),
-                radial-gradient(circle at 50% 100%, rgba(52, 211, 153, 0.18), transparent 42%),
+                radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.22), transparent 38%),
+                radial-gradient(circle at 90% 16%, rgba(167, 139, 250, 0.2), transparent 40%),
+                radial-gradient(circle at 50% 100%, rgba(52, 211, 153, 0.16), transparent 45%),
                 #f8fafc;
         }
 
         .wrapper {
-            max-width: 1020px;
+            max-width: 1100px;
             margin: 0 auto;
         }
 
         .hero {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(125deg, #0f172a 0%, #1d4ed8 45%, #7c3aed 82%, #ec4899 115%);
+            background: linear-gradient(125deg, #0f172a 0%, #1d4ed8 48%, #7c3aed 88%, #06b6d4 120%);
             color: #fff;
-            padding: 28px 30px;
+            padding: 26px 28px;
             border-radius: 22px;
-            box-shadow: 0 20px 45px rgba(29, 78, 216, 0.24);
-        }
-
-        .hero::after {
-            content: "";
-            position: absolute;
-            width: 260px;
-            height: 260px;
-            right: -70px;
-            top: -90px;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.28), transparent 70%);
-            pointer-events: none;
+            box-shadow: 0 20px 42px rgba(29, 78, 216, 0.22);
         }
 
         .hero-top {
@@ -81,52 +135,42 @@ $persen_kembali  = $total_transaksi > 0 ? round(($jml_kembali / $total_transaksi
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 14px;
-            margin-bottom: 18px;
-            position: relative;
-            z-index: 1;
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
-        .hero-title {
+        .hero h1 {
             margin: 0;
-            font-size: 26px;
+            font-size: 25px;
             font-weight: 800;
             letter-spacing: -0.3px;
         }
 
-        .hero-sub {
+        .hero p {
             margin: 4px 0 0;
-            font-size: 14px;
-            color: rgba(255, 255, 255, 0.85);
+            font-size: 13.5px;
+            color: rgba(255, 255, 255, 0.86);
         }
 
-        .status-chip {
-            display: inline-flex;
-            align-items: center;
+        .chip-group {
+            display: flex;
+            flex-wrap: wrap;
             gap: 8px;
-            padding: 8px 14px;
+        }
+
+        .chip {
+            padding: 7px 14px;
             border-radius: 999px;
             font-size: 12px;
             font-weight: 700;
-            background: rgba(16, 185, 129, 0.22);
-            border: 1px solid rgba(167, 243, 208, 0.45);
-            color: #ecfdf5;
-        }
-
-        .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: #34d399;
-            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.3);
         }
 
         nav {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
-            position: relative;
-            z-index: 1;
         }
 
         nav a {
@@ -138,171 +182,244 @@ $persen_kembali  = $total_transaksi > 0 ? round(($jml_kembali / $total_transaksi
             padding: 9px 16px;
             border-radius: 12px;
             border: 1px solid rgba(255, 255, 255, 0.22);
-            backdrop-filter: blur(8px);
-            transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+            transition: transform 0.16s ease, background 0.16s ease;
         }
 
         nav a:hover {
             transform: translateY(-2px);
-            background: rgba(255, 255, 255, 0.26);
+            background: rgba(255, 255, 255, 0.25);
         }
 
         nav a.active {
-            background: #ffffff;
+            background: #fff;
             color: #1e1b4b;
-            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
         }
 
-        .stats-grid {
+        .layout {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 20px;
+            grid-template-columns: 340px 1fr;
+            gap: 22px;
             margin-top: 24px;
+            align-items: start;
         }
 
-        .stat-card {
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        .card {
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 20px;
             padding: 22px;
             box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-            position: relative;
-            overflow: hidden;
         }
 
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 18px 36px rgba(15, 23, 42, 0.11);
-        }
-
-        .stat-head {
+        .card-header {
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
+            gap: 10px;
             margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
         }
 
-        .icon-box {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
-            display: grid;
-            place-items: center;
-            color: #fff;
+        .card-header h2 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
         }
 
-        .stat-buku .icon-box { background: linear-gradient(135deg, #2563eb, #06b6d4); }
-        .stat-anggota .icon-box { background: linear-gradient(135deg, #059669, #34d399); }
-        .stat-pinjam .icon-box { background: linear-gradient(135deg, #d97706, #f43f5e); }
-
-        .tag {
+        .mode-badge {
             font-size: 11px;
             font-weight: 800;
-            letter-spacing: 0.7px;
             text-transform: uppercase;
-            padding: 5px 11px;
+            letter-spacing: 0.4px;
+            padding: 4px 10px;
             border-radius: 999px;
+            background: #d1fae5;
+            color: #065f46;
+            white-space: nowrap;
         }
 
-        .stat-buku .tag { background: #dbeafe; color: #1d4ed8; }
-        .stat-anggota .tag { background: #d1fae5; color: #047857; }
-        .stat-pinjam .tag { background: #fef3c7; color: #b45309; }
-
-        .stat-label {
-            margin: 0;
-            font-size: 14px;
-            font-weight: 600;
-            color: var(--muted);
+        .mode-badge.is-edit {
+            background: #fef3c7;
+            color: #b45309;
         }
 
-        .stat-value {
-            margin: 4px 0 0;
-            font-size: 38px;
-            font-weight: 900;
-            line-height: 1.1;
-            letter-spacing: -0.8px;
-        }
-
-        .stat-buku .stat-value { color: #1e3a8a; }
-        .stat-anggota .stat-value { color: #064e3b; }
-        .stat-pinjam .stat-value { color: #9a3412; }
-
-        .panel-grid {
-            display: grid;
-            grid-template-columns: 1.3fr 1fr;
-            gap: 20px;
-            margin-top: 22px;
-        }
-
-        @media (max-width: 760px) {
-            .panel-grid { grid-template-columns: 1fr; }
-        }
-
-        .panel {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 22px 24px;
-            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
-        }
-
-        .panel h3 {
-            margin: 0 0 6px;
-            font-size: 16px;
+        .count-badge {
+            font-size: 11px;
             font-weight: 800;
-        }
-
-        .panel p {
-            margin: 0 0 14px;
-            font-size: 13.5px;
-            color: var(--muted);
-        }
-
-        .progress-track {
-            width: 100%;
-            height: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            padding: 4px 10px;
             border-radius: 999px;
-            background: #e2e8f0;
-            overflow: hidden;
+            background: #dbeafe;
+            color: #1d4ed8;
+            white-space: nowrap;
         }
 
-        .progress-fill {
-            height: 100%;
-            width: <?= (int) $persen_kembali; ?>%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, #10b981, #06b6d4, #6366f1);
-        }
-
-        .progress-meta {
-            display: flex;
-            justify-content: space-between;
-            margin-top: 10px;
-            font-size: 13px;
+        label {
+            display: block;
+            font-size: 12.5px;
             font-weight: 700;
             color: #334155;
+            margin-bottom: 5px;
         }
 
-        .actions {
+        input[type="text"],
+        input[type="tel"],
+        input[type="search"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 11px;
+            font-size: 14px;
+            background: #f8fafc;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        form input {
+            margin-bottom: 13px;
+        }
+
+        input:focus {
+            outline: none;
+            background: #fff;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .toolbar {
+            margin-bottom: 14px;
+        }
+
+        .form-actions {
             display: flex;
-            flex-wrap: wrap;
             gap: 10px;
+            align-items: center;
+            margin-top: 4px;
         }
 
-        .btn {
-            text-decoration: none;
-            font-size: 13.5px;
-            font-weight: 700;
-            padding: 10px 15px;
+        .btn-submit {
+            flex: 1;
+            border: 0;
+            cursor: pointer;
+            padding: 11px 16px;
             border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
             color: #fff;
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 8px 18px rgba(5, 150, 105, 0.22);
             transition: transform 0.15s ease, filter 0.15s ease;
         }
 
-        .btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
-        .btn-blue { background: linear-gradient(135deg, #2563eb, #4f46e5); }
-        .btn-emerald { background: linear-gradient(135deg, #059669, #0d9488); }
-        .btn-amber { background: linear-gradient(135deg, #d97706, #ea580c); }
+        .btn-submit.is-edit {
+            background: linear-gradient(135deg, #d97706, #ea580c);
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.22);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+
+        .btn-cancel {
+            text-decoration: none;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #475569;
+            background: #e2e8f0;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+        }
+
+        th {
+            background: linear-gradient(90deg, #eff6ff, #eef2ff);
+            color: #1e3a8a;
+            font-weight: 800;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 2px solid #c7d2fe;
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .nim-pill {
+            display: inline-block;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 8px;
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .prodi-pill {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .aksi {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .aksi a {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 6px 11px;
+            border-radius: 9px;
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+
+        .aksi a:hover {
+            transform: translateY(-1px);
+            filter: brightness(0.96);
+        }
+
+        .btn-edit { background: #fef3c7; color: #92400e; }
+        .btn-hapus { background: #ffe4e6; color: #be123c; }
+
+        .empty-state {
+            text-align: center;
+            color: var(--muted);
+            padding: 28px 12px;
+        }
     </style>
 </head>
 <body>
@@ -310,88 +427,118 @@ $persen_kembali  = $total_transaksi > 0 ? round(($jml_kembali / $total_transaksi
         <header class="hero">
             <div class="hero-top">
                 <div>
-                    <h1 class="hero-title">Sistem Perpustakaan Mini</h1>
-                    <p class="hero-sub">Ringkasan koleksi, anggota, dan sirkulasi peminjaman aktif</p>
+                    <h1>Manajemen Data Anggota</h1>
+                    <p>Kelola pendaftaran, identitas mahasiswa, dan kontak anggota aktif</p>
                 </div>
-                <span class="status-chip"><span class="dot"></span> Database Terhubung</span>
+                <div class="chip-group">
+                    <span class="chip">Member CRUD</span>
+                    <span class="chip"><?= $total_member; ?> Anggota</span>
+                </div>
             </div>
             <nav>
-                <a href="index.php" class="active">Dashboard</a>
+                <a href="index.php">Dashboard</a>
                 <a href="buku.php">Data Buku</a>
-                <a href="anggota.php">Data Anggota</a>
+                <a href="anggota.php" class="active">Data Anggota</a>
                 <a href="peminjaman.php">Data Peminjaman</a>
             </nav>
         </header>
 
-        <section class="stats-grid">
-            <article class="stat-card stat-buku">
-                <div class="stat-head">
-                    <div class="icon-box" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                        </svg>
+        <div class="layout">
+            <section class="card">
+                <div class="card-header">
+                    <h2><?= $is_edit ? 'Edit Anggota' : 'Tambah Anggota'; ?></h2>
+                    <span class="mode-badge <?= $is_edit ? 'is-edit' : ''; ?>">
+                        <?= $is_edit ? 'Mode Edit' : 'Baru'; ?>
+                    </span>
+                </div>
+
+                <form method="POST">
+                    <input type="hidden" name="id_anggota" value="<?= htmlspecialchars((string) $edit_data['id_anggota'], ENT_QUOTES, 'UTF-8'); ?>">
+
+                    <label for="nim">NIM / ID Anggota</label>
+                    <input id="nim" type="text" name="nim" value="<?= htmlspecialchars((string) $edit_data['nim'], ENT_QUOTES, 'UTF-8'); ?>" placeholder="Contoh: 250411100001" required>
+
+                    <label for="nama">Nama Lengkap</label>
+                    <input id="nama" type="text" name="nama" value="<?= htmlspecialchars((string) $edit_data['nama'], ENT_QUOTES, 'UTF-8'); ?>" placeholder="Masukkan nama anggota" required>
+
+                    <label for="prodi">Program Studi</label>
+                    <input id="prodi" type="text" name="prodi" value="<?= htmlspecialchars((string) $edit_data['prodi'], ENT_QUOTES, 'UTF-8'); ?>" placeholder="Contoh: Teknik Informatika" required>
+
+                    <label for="no_hp">No. HP / WhatsApp</label>
+                    <input id="no_hp" type="tel" name="no_hp" value="<?= htmlspecialchars((string) $edit_data['no_hp'], ENT_QUOTES, 'UTF-8'); ?>" placeholder="Contoh: 081234567890">
+
+                    <div class="form-actions">
+                        <button type="submit" name="simpan" class="btn-submit <?= $is_edit ? 'is-edit' : ''; ?>">
+                            <?= $is_edit ? 'Update Anggota' : 'Tambah Anggota'; ?>
+                        </button>
+                        <?php if ($is_edit): ?>
+                            <a href="anggota.php" class="btn-cancel">Batal</a>
+                        <?php endif; ?>
                     </div>
-                    <span class="tag">Katalog</span>
-                </div>
-                <p class="stat-label">Total Judul Buku</p>
-                <p class="stat-value"><?= htmlspecialchars((string) $jml_buku, ENT_QUOTES, 'UTF-8'); ?></p>
-            </article>
+                </form>
+            </section>
 
-            <article class="stat-card stat-anggota">
-                <div class="stat-head">
-                    <div class="icon-box" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                            <circle cx="9" cy="7" r="4"/>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                        </svg>
-                    </div>
-                    <span class="tag">Member</span>
+            <section class="card">
+                <div class="card-header">
+                    <h2>Daftar Anggota</h2>
+                    <span class="count-badge"><?= $total_member; ?> Member</span>
                 </div>
-                <p class="stat-label">Total Anggota</p>
-                <p class="stat-value"><?= htmlspecialchars((string) $jml_anggota, ENT_QUOTES, 'UTF-8'); ?></p>
-            </article>
 
-            <article class="stat-card stat-pinjam">
-                <div class="stat-head">
-                    <div class="icon-box" aria-hidden="true">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <rect x="3" y="4" width="18" height="18" rx="2"/>
-                            <path d="M16 2v4M8 2v4M3 10h18"/>
-                        </svg>
-                    </div>
-                    <span class="tag">Aktif</span>
+                <div class="toolbar">
+                    <input id="cariAnggota" type="search" placeholder="Cari NIM, nama, prodi, atau no. HP...">
                 </div>
-                <p class="stat-label">Sedang Dipinjam</p>
-                <p class="stat-value"><?= htmlspecialchars((string) $jml_peminjaman, ENT_QUOTES, 'UTF-8'); ?></p>
-            </article>
-        </section>
 
-        <section class="panel-grid">
-            <div class="panel">
-                <h3>Rasio Pengembalian Buku</h3>
-                <p>Persentase transaksi yang sudah berstatus <strong>kembali</strong> dibanding total riwayat.</p>
-                <div class="progress-track">
-                    <div class="progress-fill"></div>
+                <div class="table-wrap">
+                    <table id="tabelAnggota">
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>NIM</th>
+                                <th>Nama</th>
+                                <th>Prodi</th>
+                                <th>No. HP</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if ($total_member > 0): ?>
+                                <?php foreach ($rows as $idx =>$row): ?>
+                                    <tr>
+                                        <td><?= $idx + 1; ?></td>
+                                        <td><span class="nim-pill"><?= htmlspecialchars((string) $row['nim'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                                        <td><strong><?= htmlspecialchars((string) $row['nama'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                                        <td><span class="prodi-pill"><?= htmlspecialchars((string) $row['prodi'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                                        <td><?=htmlspecialchars((string) ($row['no_hp'] ?: '-'), ENT_QUOTES, 'UTF-8'); ?></td>
+                                        <td>
+                                            <div class="aksi">
+                                                <a href="anggota.php?edit=<?= (int) $row['id_anggota']; ?>" class="btn-edit">Edit</a>
+                                                <a href="anggota.php?hapus=<?= (int) $row['id_anggota']; ?>" class="btn-hapus" onclick="return confirm('Yakin hapus anggota ini?')">Hapus</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="6" class="empty-state">Belum ada data anggota. Tambahkan anggota pertama lewat form di samping.</td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="progress-meta">
-                    <span><?= (int) $jml_kembali; ?> sudah kembali</span>
-                    <span><?= (int) $persen_kembali; ?>% (dari <?= (int) $total_transaksi; ?> transaksi)</span>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3>Aksi Cepat</h3>
-                <p>Buka modul utama untuk menambah atau memperbarui data.</p>
-                <div class="actions">
-                    <a class="btn btn-blue" href="buku.php">+ Kelola Buku</a>
-                    <a class="btn btn-emerald" href="anggota.php">+ Kelola Anggota</a>
-                    <a class="btn btn-amber" href="peminjaman.php">+ Catat Pinjam</a>
-                </div>
-            </div>
-        </section>
+            </section>
+        </div>
     </div>
+
+    <script>
+        const cariInput = document.getElementById('cariAnggota');
+        const rows = document.querySelectorAll('#tabelAnggota tbody tr');
+        cariInput?.addEventListener('input', () => {
+            const q = cariInput.value.trim().toLowerCase();
+            rows.forEach((tr) => {
+                if (tr.querySelector('.empty-state')) return;
+                tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    </script>
 </body>
 </html>
