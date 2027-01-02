@@ -508,18 +508,25 @@ $total_member = count($rows);
                                         <td><span class="nim-pill"><?= htmlspecialchars((string) $row['nim'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                                         <td><strong><?= htmlspecialchars((string) $row['nama'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
                                         <td><span class="prodi-pill"><?= htmlspecialchars((string) $row['prodi'], ENT_QUOTES, 'UTF-8'); ?></span></td>
-                                        <td><?=htmlspecialchars((string) ($row['no_hp'] ?: '-'), ENT_QUOTES, 'UTF-8'); ?></td>
+                                        <td><?=htmlspecialchars((string) ($row['tanggal_kembali'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></td>
+                                        <td>
+                                            <span class="status-pill <?= $is_kembali ? 'kembali' : ''; ?>">
+                                                <?= htmlspecialchars((string) $row['status'], ENT_QUOTES, 'UTF-8'); ?>
+                                            </span>
+                                        </td>
                                         <td>
                                             <div class="aksi">
-                                                <a href="anggota.php?edit=<?= (int) $row['id_anggota']; ?>" class="btn-edit">Edit</a>
-                                                <a href="anggota.php?hapus=<?= (int) $row['id_anggota']; ?>" class="btn-hapus" onclick="return confirm('Yakin hapus anggota ini?')">Hapus</a>
+                                                <?php if ($status_raw === 'dipinjam'): ?>
+                                                    <a href="peminjaman.php?kembali=<?= (int) $row['id_peminjaman']; ?>" class="btn-kembali">Kembalikan</a>
+                                                <?php endif; ?>
+                                                <a href="peminjaman.php?hapus=<?= (int) $row['id_peminjaman']; ?>" class="btn-hapus" onclick="return confirm('Yakin hapus data ini?')">Hapus</a>
                                             </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="6" class="empty-state">Belum ada data anggota. Tambahkan anggota pertama lewat form di samping.</td>
+                                    <td colspan="7" class="empty-state">Belum ada transaksi peminjaman. Catat transaksi pertama lewat form di samping.</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>
@@ -530,13 +537,29 @@ $total_member = count($rows);
     </div>
 
     <script>
-        const cariInput = document.getElementById('cariAnggota');
-        const rows = document.querySelectorAll('#tabelAnggota tbody tr');
-        cariInput?.addEventListener('input', () => {
-            const q = cariInput.value.trim().toLowerCase();
+        const cariInput = document.getElementById('cariPinjam');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const rows = document.querySelectorAll('#tabelPinjam tbody tr');
+        let activeStatus = 'all';
+
+        function applyFilters() {
+            const q = (cariInput?.value || '').trim().toLowerCase();
             rows.forEach((tr) => {
                 if (tr.querySelector('.empty-state')) return;
-                tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+                const rowStatus = tr.getAttribute('data-status') || '';
+                const matchStatus = activeStatus === 'all' || rowStatus === activeStatus;
+                const matchText = tr.textContent.toLowerCase().includes(q);
+                tr.style.display = matchStatus && matchText ? '' : 'none';
+            });
+        }
+
+        cariInput?.addEventListener('input', applyFilters);
+        filterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeStatus = btn.getAttribute('data-status') || 'all';
+                applyFilters();
             });
         });
     </script>
