@@ -21,7 +21,7 @@ $jml_peminjaman = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM peminjam
 </head>
 <body>
     <h2>Sistem Perpustakaan Mini</h2>
-    <nav>
+   <nav>
         <a href="index.php">Dashboard</a>
         <a href="buku.php">Data Buku</a>
         <a href="anggota.php">Data Anggota</a>
@@ -31,18 +31,19 @@ $jml_peminjaman = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM peminjam
     <div class="card-container">
         <div class="card">
             <h3>Total Judul Buku</h3>
-            <p><?= \$jml_buku; ?></p>
+            <p><?= htmlspecialchars((string) ($jml_buku ?? 0), ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
         <div class="card">
             <h3>Total Anggota</h3>
-            <p><?= \$jml_anggota; ?></p>
+            <p><?= htmlspecialchars((string) ($jml_anggota ?? 0), ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
         <div class="card">
             <h3>Sedang Dipinjam</h3>
-            <p><?= \$jml_peminjaman; ?></p>
+            <p><?= htmlspecialchars((string) ($jml_peminjaman ?? 0), ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
     </div>
 </body>
+
 </html>
 
 
