@@ -46,6 +46,3 @@ $jml_peminjaman = mysqli_num_rows(mysqli_query($koneksi, "SELECT * FROM peminjam
 </html>
 
 
-<!-- git add index.php
-git commit -m "feat: buat index.php untuk dashboard dan navigasi utama"
-git push -->
