@@ -37,17 +37,5 @@ INSERT INTO anggota (nim, nama, kelas) VALUES
 ('2301002', 'Siti Rahma', 'TI-3B');
 
 
--- git add database.sql
--- git commit -m "init: tambah database.sql dengan tabel buku, anggota, dan peminjaman"
--- git push -u origin main
-=======
-CREATE DATABASE  IF NOT EXISTS db_perpus;
-USE db_perpus;
 
-CREATE TABLE buku (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  judul VARCHAR (150) NOT NULL,
-  penulis VARCHAR(100) NOT NULL,
-  stok INT NOT NULL DEFAULT 0
-);
->>>>>>> origin/main
+
