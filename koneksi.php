@@ -1,14 +1,18 @@
 <?php
-$host = "localhost";
-$user = "root";
-$pass = "";
-$db   = "db_perpustakaan";
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-$koneksi = mysqli_connect($host, $user, $pass, $db);
+$host = 'localhost';
+$user = 'root';
+$pass = '';
+$db   = 'db_perpus';
 
-if (!$koneksi) {
-    die("Koneksi gagal: " . mysqli_connect_error());
+try {
+    $koneksi = mysqli_connect($host, $user, $pass, $db);
+    mysqli_set_charset($koneksi, 'utf8mb4');
+} catch (mysqli_sql_exception $e) {
+    die('Koneksi database gagal: ' . $e->getMessage());
 }
+
 
 ?>
 

@@ -1,6 +1,6 @@
 <<<<<<< HEAD
-CREATE DATABASE IF NOT EXISTS db_perpustakaan;
-USE db_perpustakaan;
+CREATE DATABASE IF NOT EXISTS db_perpus;
+USE db_perpus;
 
 CREATE TABLE buku (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -36,6 +36,7 @@ INSERT INTO anggota (nim, nama, kelas) VALUES
 ('2301001', 'Andi Pratama', 'TI-3A'),
 ('2301002', 'Siti Rahma', 'TI-3B');
 
+CREATE DATABASE db_perpus CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 
 

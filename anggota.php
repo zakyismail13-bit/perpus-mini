@@ -1,98 +1,120 @@
 <?php
 include 'koneksi.php';
 
-if (isset(\$_GET['hapus'])) {
-    $id = (int)$_GET['hapus'];
-    mysqli_query(\$koneksi, "DELETE FROM anggota WHERE id = \$id");
-    header("Location: anggota.php");
+$edit_data = [
+    'id_anggota'   => '',
+    'kode_anggota' => '',
+    'nama'         => '',
+    'alamat'       => '',
+    'no_hp'        => '',
+];
+
+if (isset($_GET['hapus'])) {
+    $id = (int) $_GET['hapus'];
+    $stmt = mysqli_prepare($koneksi, 'DELETE FROM anggota WHERE id_anggota = ?');
+    mysqli_stmt_bind_param($stmt, 'i', $id);
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+
+    header('Location: anggota.php');
     exit;
 }
 
-if (isset($_POST['simpan'])) {$id    = $_POST['id'];$nim   = mysqli_real_escape_string($koneksi,$_POST['nim']);
-    $nama  = mysqli_real_escape_string($koneksi, $_POST['nama']);$kelas = mysqli_real_escape_string($koneksi,$_POST['kelas']);
+if (isset($_POST['simpan'])) {
+    $id           = isset($_POST['id_anggota']) ? (int) $_POST['id_anggota'] : 0;
+    $kode_anggota = $_POST['kode_anggota'] ?? '';
+    $nama         = $_POST['nama'] ?? '';
+    $alamat       = $_POST['alamat'] ?? '';
+    $no_hp        = $_POST['no_hp'] ?? '';
 
-    if (\$id == "") {
-        mysqli_query(\$koneksi, "INSERT INTO anggota (nim, nama, kelas) VALUES ('\$nim', '$nama', '$kelas')");
+    if ($id === 0) {
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'INSERT INTO anggota (kode_anggota, nama, alamat, no_hp) VALUES (?, ?, ?, ?)'
+        );
+        mysqli_stmt_bind_param($stmt, 'ssss', $kode_anggota, $nama, $alamat, $no_hp);
     } else {
-        mysqli_query(\$koneksi, "UPDATE anggota SET nim='$nim', nama='$nama', kelas='$kelas' WHERE id=$id");
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'UPDATE anggota SET kode_anggota = ?, nama = ?, alamat = ?, no_hp = ? WHERE id_anggota = ?'
+        );
+        mysqli_stmt_bind_param($stmt, 'ssssi', $kode_anggota, $nama, $alamat, $no_hp, $id);
     }
-    header("Location: anggota.php");
+
+    mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+
+    header('Location: anggota.php');
     exit;
 }
 
-\$edit_data = ['id' => '', 'nim' => '', 'nama' => '', 'kelas' => ''];
-if (isset(\$_GET['edit'])) {
-    $id = (int)$_GET['edit'];
-    $res = mysqli_query($koneksi, "SELECT * FROM anggota WHERE id = \$id");
-    if ($row = mysqli_fetch_assoc($res)) {
-        $edit_data =$row;
+if (isset($_GET['edit'])) {
+    $id = (int) $_GET['edit'];
+    $stmt = mysqli_prepare($koneksi, 'SELECT * FROM anggota WHERE id_anggota = ?');
+    mysqli_stmt_bind_param($stmt, 'i', $id);
+    mysqli_stmt_execute($stmt);
+    $res = mysqli_stmt_get_result($stmt);
+
+    if ($res && ($row = mysqli_fetch_assoc($res))) {
+        $edit_data = $row;
     }
+    mysqli_stmt_close($stmt);
 }
+
+$result = mysqli_query($koneksi, 'SELECT * FROM anggota ORDER BY id_anggota DESC');
 ?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <title>Data Anggota</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        nav a { margin-right: 15px; text-decoration: none; font-weight: bold; color: #0056b3; }
-        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
-        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
-        form { background: #f9f9f9; padding: 15px; border: 1px solid #ddd; margin-top: 15px; max-width: 400px; }
-        input { width: 95%; padding: 6px; margin-bottom: 10px; }
-    </style>
 </head>
 <body>
     <h2>Data Anggota</h2>
-    <nav>
-        <a href="index.php">Dashboard</a>
-        <a href="buku.php">Data Buku</a>
-        <a href="anggota.php">Data Anggota</a>
-        <a href="peminjaman.php">Data Peminjaman</a>
-    </nav>
-    <hr>
 
     <form method="POST">
-        <input type="hidden" name="id" value="<?= \$edit_data['id']; ?>">
-        <label>NIM:</label><br>
-        <input type="text" name="nim" value="<?= \$edit_data['nim']; ?>" required><br>
-        <label>Nama Anggota:</label><br>
-        <input type="text" name="nama" value="<?= \$edit_data['nama']; ?>" required><br>
-        <label>Kelas:</label><br>
-        <input type="text" name="kelas" value="<?= \$edit_data['kelas']; ?>" required><br>
-        <button type="submit" name="simpan"><?= \$edit_data['id'] ? 'Update Anggota' : 'Tambah Anggota'; ?></button>
-        <?php if (\$edit_data['id']): ?>
+        <input type="hidden" name="id_anggota" value="<?= htmlspecialchars((string) $edit_data['id_anggota'], ENT_QUOTES, 'UTF-8'); ?>">
+        <label>Kode Anggota:</label><br>
+        <input type="text" name="kode_anggota" value="<?= htmlspecialchars((string) $edit_data['kode_anggota'], ENT_QUOTES, 'UTF-8'); ?>" required><br>
+        <label>Nama:</label><br>
+        <input type="text" name="nama" value="<?= htmlspecialchars((string) $edit_data['nama'], ENT_QUOTES, 'UTF-8'); ?>" required><br>
+        <label>Alamat:</label><br>
+        <input type="text" name="alamat" value="<?= htmlspecialchars((string) $edit_data['alamat'], ENT_QUOTES, 'UTF-8'); ?>"><br>
+        <label>No HP:</label><br>
+        <input type="text" name="no_hp" value="<?= htmlspecialchars((string) $edit_data['no_hp'], ENT_QUOTES, 'UTF-8'); ?>"><br>
+        <button type="submit" name="simpan"><?= !empty($edit_data['id_anggota']) ? 'Update Anggota' : 'Tambah Anggota'; ?></button>
+        <?php if (!empty($edit_data['id_anggota'])): ?>
             <a href="anggota.php">Batal</a>
         <?php endif; ?>
     </form>
 
-    <table>
-        <tr>
-            <th>No</th>
-            <th>NIM</th>
-            <th>Nama</th>
-            <th>Kelas</th>
-            <th>Aksi</th>
-        </tr>
-        <?php
-        \$no = 1;
-        $query = mysqli_query($koneksi, "SELECT * FROM anggota ORDER BY id DESC");
-        while ($row = mysqli_fetch_assoc($query)):
-        ?>
-        <tr>
-            <td><?= \$no++; ?></td>
-            <td><?= \$row['nim']; ?></td>
-            <td><?= \$row['nama']; ?></td>
-            <td><?= \$row['kelas']; ?></td>
-            <td>
-                <a href="anggota.php?edit=<?= \$row['id']; ?>">Edit</a> |
-                <a href="anggota.php?hapus=<?= \$row['id']; ?>" onclick="return confirm('Yakin hapus anggota ini?')">Hapus</a>
-            </td>
-        </tr>
-        <?php endwhile; ?>
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Kode</th>
+                <th>Nama</th>
+                <th>Alamat</th>
+                <th>No HP</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php $no = 1; ?>
+            <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                <tr>
+                    <td><?= $no++; ?></td>
+                    <td><?= htmlspecialchars((string) $row['kode_anggota'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><?= htmlspecialchars((string) $row['nama'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><?= htmlspecialchars((string) $row['alamat'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td><?= htmlspecialchars((string) $row['no_hp'], ENT_QUOTES, 'UTF-8'); ?></td>
+                    <td>
+                        <a href="anggota.php?edit=<?= (int) $row['id_anggota']; ?>">Edit</a> |
+                        <a href="anggota.php?hapus=<?= (int) $row['id_anggota']; ?>" onclick="return confirm('Yakin hapus anggota ini?')">Hapus</a>
+                    </td>
+                </tr>
+            <?php endwhile; ?>
+        </tbody>
     </table>
 </body>
 </html>
-
-
