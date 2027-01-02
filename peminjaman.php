@@ -129,6 +129,3 @@ if (isset(\$_GET['edit'])) {
 </html>
 
 
-<!-- git add peminjaman.php
-git commit -m "feat(peminjaman): implementasi CRUD berelasi pada peminjaman.php"
-git push -->
