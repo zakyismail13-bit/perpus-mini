@@ -11,6 +11,3 @@ if (!\$koneksi) {
 }
 ?>
 
-<!-- git add koneksi.php
-git commit -m "feat: tambah koneksi.php untuk koneksi ke database MySQL"
-git push -->
