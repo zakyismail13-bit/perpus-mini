@@ -1,4 +1,4 @@
-<?php
+g<?php
 include 'koneksi.php';
 
 if (isset(\$_GET['hapus'])) {
